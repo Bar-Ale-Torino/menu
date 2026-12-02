@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Bancone - Bar Ale</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #0f172a; color: white; margin: 0; padding: 20px; }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; background: #1e293b; padding: 15px 20px; border-radius: 12px; margin-bottom: 20px; }
+    .btn-start { background: #16a34a; color: white; border: none; padding: 12px 22px; font-size: 1rem; font-weight: bold; border-radius: 8px; cursor: pointer; }
+    .btn-start.attivo { background: #334155; cursor: default; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+    .card { background: #ffffff; color: #1e293b; border-radius: 12px; padding: 18px; border-left: 8px solid #ef4444; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 12px; }
+    .tavolo-badge { background: #ef4444; color: white; padding: 4px 12px; border-radius: 6px; font-weight: bold; font-size: 1.2rem; }
+    .dettagli { font-size: 1.1rem; line-height: 1.6; margin-bottom: 15px; white-space: pre-line; font-weight: 500; }
+    .card-footer { display: flex; justify-content: space-between; align-items: center; }
+    .totale { font-size: 1.2rem; font-weight: bold; color: #0f766e; }
+    .btn-done { background: #16a34a; color: white; border: none; padding: 10px 16px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+    .empty { text-align: center; color: #94a3b8; margin-top: 60px; font-size: 1.2rem; }
+  </style>
+</head>
+<body>
+<div class="top-bar">
+  <div>
+    <h2 style="margin:0;">Comande Bancone - Bar Ale</h2>
+    <small id="stato-polling" style="color:#94a3b8;">In attesa di attivazione audio...</small>
+  </div>
+  <button id="btn-attiva" class="btn-start" onclick="attivaServizio()">ATTIVA SERVIZIO BANCONE</button>
+</div>
+<div id="ordini-grid" class="grid"></div>
+<div id="messaggio-vuoto" class="empty">Nessun ordine in sospeso.</div>
+<script>
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxNcauGj5NHW6K5tP02VlAm0j7Z184akZSZKQ-as9_33KmWOYOR4s4iFoiN5FYJrBnl/exec";
+  let ordiniConosciuti = new Set();
+  let primoCaricamento = true;
+  let audioCtx = null;
+
+  function suonaNotifica() {
+    if (!audioCtx) return;
+    [0, 0.25].forEach(delay => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(880, audioCtx.currentTime + delay);
+      osc.frequency.setValueAtTime(1100, audioCtx.currentTime + delay + 0.1);
+      gain.gain.setValueAtTime(0.5, audioCtx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + delay + 0.2);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(audioCtx.currentTime + delay);
+      osc.stop(audioCtx.currentTime + delay + 0.2);
+    });
+  }
+
+  function attivaServizio() {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    suonaNotifica();
+    const btn = document.getElementById("btn-attiva");
+    btn.innerText = "SERVIZIO ATTIVO (Audio OK)";
+    btn.classList.add("attivo");
+    btn.disabled = true;
+    document.getElementById("stato-polling").innerText = "Controllo nuovi ordini ogni 5 secondi...";
+    controllaOrdini();
+    setInterval(controllaOrdini, 5000);
+  }
+
+  async function controllaOrdini() {
+    try {
+      const res = await fetch(SCRIPT_URL);
+      const ordini = await res.json();
+      let nuovoArrivato = false;
+      ordini.forEach(o => {
+        if (!ordiniConosciuti.has(o.id)) {
+          ordiniConosciuti.add(o.id);
+          if (!primoCaricamento) nuovoArrivato = true;
+        }
+      });
+      if (nuovoArrivato) suonaNotifica();
+      primoCaricamento = false;
+      renderOrdini(ordini);
+    } catch (e) {
+      console.error("Errore lettura ordini:", e);
+    }
+  }
+
+  function renderOrdini(ordini) {
+    const grid = document.getElementById("ordini-grid");
+    const empty = document.getElementById("messaggio-vuoto");
+    if (ordini.length === 0) {
+      grid.innerHTML = "";
+      empty.style.display = "block";
+      return;
+    }
+    empty.style.display = "none";
+    grid.innerHTML = ordini.map(o => `
+      <div class="card">
+        <div class="card-header">
+          <span class="tavolo-badge">Tavolo ${o.tavolo}</span>
+          <span>Ore ${o.ora}</span>
+        </div>
+        <div class="dettagli">${o.dettagli.replace(/ \| /g, "\n")}</div>
+        <div class="card-footer">
+          <span class="totale">${o.totale}</span>
+          <button class="btn-done" onclick="completaOrdine('${o.id}')">Fatto ✓</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  async function completaOrdine(id) {
+    await fetch(`${SCRIPT_URL}?action=completa&id=${id}`);
+    controllaOrdini();
+  }
+</script>
+</body>
+</html>
