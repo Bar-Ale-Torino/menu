@@ -51,6 +51,14 @@
   const urlParams = new URLSearchParams(window.location.search);
   if (urlParams.get("tavolo")) document.getElementById("tavolo").value = urlParams.get("tavolo");
   function renderMenu() {
+    // Supponendo che `item` sia l'oggetto del prodotto e `riga` il suo contenitore HTML:
+const isDisponibile = item.disponibile !== false;
+
+if (!isDisponibile) {
+  riga.classList.add("non-disponibile");
+  // Mostra l'etichetta "Non disponibile" al posto dei tasti + / -
+  // e non far incrementare quantità o totale
+}
     const container = document.getElementById("menu-container");
     let cat = "";
     MENU.forEach((item, i) => {
