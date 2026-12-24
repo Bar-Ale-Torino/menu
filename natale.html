@@ -19,11 +19,6 @@
   </style>
 </head>
 <body>
-</head>
-<body>
-  </style>
-</head>
-<body>
 <header>
   <h1>Bar Ale</h1>
   <p>Scegli dal menu e ordina dal tavolo</p>
@@ -42,22 +37,14 @@
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxNcauGj5NHW6K5tP02VlAm0j7Z184akZSZKQ-as9_33KmWOYOR4s4iFoiN5FYJrBnl/exec";
   const MENU = [
     { categoria: "Cocktail natalizi", nome: "Spritz", prezzo: 7.00 },
-    { categoria: "Cocktail natalizi", nome: "Playa Del Sol", prezzo: 4.00 },
-    { categoria: "Cocktail natalizi", nome: "Virgin Mojito", prezzo: 6.50 },
- 
+    { categoria: "Cocktail natalizi", nome: "Playa del sol", prezzo: 4.00 },
+    { categoria: "Cocktail natalizi", nome: "Virgin mojito", prezzo: 6.00 },
+    
   ];
   const carrello = {};
   const urlParams = new URLSearchParams(window.location.search);
   if (urlParams.get("tavolo")) document.getElementById("tavolo").value = urlParams.get("tavolo");
   function renderMenu() {
-    // Supponendo che `item` sia l'oggetto del prodotto e `riga` il suo contenitore HTML:
-const isDisponibile = item.disponibile !== false;
-
-if (!isDisponibile) {
-  riga.classList.add("non-disponibile");
-  // Mostra l'etichetta "Non disponibile" al posto dei tasti + / -
-  // e non far incrementare quantità o totale
-}
     const container = document.getElementById("menu-container");
     let cat = "";
     MENU.forEach((item, i) => {
