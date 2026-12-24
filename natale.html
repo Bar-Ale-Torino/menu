@@ -3,78 +3,505 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Bar Ale - Menu Online</title>
+  <title>Menu Natale - Bar Ale</title>
   <style>
-    body { font-family: Arial, sans-serif; background: #f4f4f6; margin: 0; padding: 16px 16px 90px; color: #222; }
-    header { text-align: center; padding: 15px 0; background: #1e293b; color: white; border-radius: 12px; margin-bottom: 16px; }
-    .tavolo-box { background: white; padding: 14px; border-radius: 10px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; }
-    .tavolo-box input { width: 80px; padding: 8px; font-size: 1.1rem; text-align: center; border: 2px solid #cbd5e1; border-radius: 8px; font-weight: bold; }
-    .item { background: white; padding: 12px 14px; border-radius: 10px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
-    .controls { display: flex; align-items: center; gap: 10px; }
-    .btn-qty { width: 32px; height: 32px; border-radius: 50%; border: none; background: #e2e8f0; font-size: 1.2rem; font-weight: bold; cursor: pointer; }
-    .btn-qty.add { background: #1e293b; color: white; }
-    textarea { width: 100%; box-sizing: border-box; padding: 10px; border-radius: 10px; border: 1px solid #cbd5e1; margin-top: 10px; }
-    .cart-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #0f766e; color: white; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; }
-    .cart-bar button { background: white; color: #0f766e; border: none; padding: 10px 18px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+    :root {
+      --bg: #121514;
+      --card: #1d2320;
+      --accent: #c92a2a;
+      --accent-2: #2b8a3e;
+      --text: #f8f9fa;
+      --muted: #adb5bd;
+      --border: #343a40;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      padding-bottom: 120px;
+    }
+
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: linear-gradient(135deg, #7f1d1d, #1f3a2c);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    header h1 {
+      margin: 0 0 6px;
+      font-size: 1.5rem;
+    }
+
+    header p {
+      margin: 0;
+      color: #e9ecef;
+      font-size: 0.95rem;
+    }
+
+    .box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .row-form {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 600px) {
+      .row-form { grid-template-columns: 1fr; }
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    input[type="text"],
+    input[type="number"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #121514;
+      color: var(--text);
+      font-size: 1rem;
+    }
+
+    input[readonly] {
+      opacity: 0.8;
+      border-style: dashed;
+    }
+
+    .categoria-titolo {
+      margin: 18px 0 8px;
+      font-size: 1.1rem;
+      color: #ffd43b;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 4px;
+    }
+
+    .prodotto {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 8px;
+    }
+
+    .prodotto-nome {
+      font-weight: 600;
+      font-size: 1rem;
+    }
+
+    .prodotto-prezzo {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 2px;
+    }
+
+    .badge-esaurito {
+      display: inline-block;
+      margin-left: 8px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: rgba(201, 42, 42, 0.22);
+      color: #ff8787;
+      border: 1px solid rgba(255, 135, 135, 0.4);
+    }
+
+    .non-disponibile {
+      opacity: 0.52;
+    }
+
+    .controlli {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      background: #343a40;
+    }
+
+    button:hover { filter: brightness(1.08); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .qty {
+      min-width: 24px;
+      text-align: center;
+      font-weight: 700;
+    }
+
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    @media (max-width: 600px) {
+      .calc-grid { grid-template-columns: 1fr; }
+    }
+
+    .calc-card {
+      background: #121514;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+
+    .calc-card span {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .calc-card strong {
+      font-size: 1.15rem;
+      margin-top: 4px;
+      display: block;
+    }
+
+    .footer-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: #181c1a;
+      border-top: 1px solid var(--border);
+      padding: 12px 16px;
+      z-index: 20;
+    }
+
+    .footer-inner {
+      max-width: 760px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn-invia {
+      background: var(--accent-2);
+      padding: 12px 18px;
+      font-size: 1rem;
+    }
+
+    #stato-invio {
+      margin-top: 10px;
+      font-size: 0.92rem;
+      color: #69db7c;
+      min-height: 20px;
+    }
   </style>
 </head>
 <body>
-<header>
-  <h1>Bar Ale</h1>
-  <p>Scegli dal menu e ordina dal tavolo</p>
-</header>
-<div class="tavolo-box">
-  <label for="Nome"><strong>Nome:</strong></label>
-  <input type="text" id="Nome" placeholder="Es. Ale">
-</div>
-<div id="menu-container"></div>
-<textarea id="note" rows="2" placeholder="Note per il bancone..."></textarea>
-<div class="cart-bar">
-  <div>Totale: <strong id="totale">0.00 €</strong></div>
-  <button id="btn-invia" onclick="inviaOrdine()" disabled>Invia Ordine</button>
-</div>
-<script>
-  const SCRIPT_URL = "(https://script.google.com/macros/s/AKfycbxNcauGj5NHW6K5tP02VlAm0j7Z184akZSZKQ-as9_33KmWOYOR4s4iFoiN5FYJrBnl/exec)";
-  const MENU = [
-    { categoria: "Cocktail natalizi", nome: "Spritz", prezzo: 7.00 },
-    { categoria: "Cocktail natalizi", nome: "Playa del sol", prezzo: 4.00 },
-    { categoria: "Cocktail natalizi", nome: "Virgin mojito", prezzo: 6.00 },
-    
-  ];
-  const carrello = {};
-  const urlParams = new URLSearchParams(window.location.search);
-  if (urlParams.get("tavolo")) document.getElementById("tavolo").value = urlParams.get("tavolo");
-  function renderMenu() {
-    const container = document.getElementById("menu-container");
-    let cat = "";
-    MENU.forEach((item, i) => {
-      if (item.categoria !== cat) { cat = item.categoria; container.innerHTML += `<h2>${cat}</h2>`; }
-      container.innerHTML += `<div class="item"><div><strong>${item.nome}</strong><br><span>${item.prezzo.toFixed(2)} €</span></div><div class="controls"><button class="btn-qty" onclick="aggiornaQty(${i},-1)">-</button><span id="qty-${i}">0</span><button class="btn-qty add" onclick="aggiornaQty(${i},1)">+</button></div></div>`;
-    });
-  }
-  function aggiornaQty(i, d) {
-    carrello[i] = Math.max(0, (carrello[i] || 0) + d);
-    document.getElementById(`qty-${i}`).innerText = carrello[i];
-    aggiornaTotale();
-  }
-  function aggiornaTotale() {
-    let tot = 0, count = 0;
-    for (let k in carrello) { tot += MENU[k].prezzo * carrello[k]; count += carrello[k]; }
-    document.getElementById("totale").innerText = tot.toFixed(2) + " €";
-    document.getElementById("btn-invia").disabled = (count === 0);
-  }
-  async function inviaOrdine() {
-    const tavolo = document.getElementById("tavolo").value.trim();
-    if (!tavolo) { alert("Inserisci il tavolo."); return; }
-    let righe = [], tot = 0;
-    for (let k in carrello) { if (carrello[k] > 0) { righe.push(`${carrello[k]}x ${MENU[k].nome}`); tot += MENU[k].prezzo * carrello[k]; } }
-    const note = document.getElementById("note").value.trim();
-    if (note) righe.push(`[Note: ${note}]`);
-    await fetch(SCRIPT_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tavolo, dettagli: righe.join(" | "), totale: tot.toFixed(2) + " €" }) });
-    alert("Ordine inviato!");
-    location.reload();
-  }
-  renderMenu();
-</script>
+  <div class="container">
+    <header>
+      <h1>Bar Ale — Speciale Natale</h1>
+      <p>Via Panizza 2, Torino • Ordina dal tavolo o calcola il conto al volo</p>
+    </header>
+
+    <div class="box">
+      <div class="row-form">
+        <div>
+          <label for="tavolo">Tavolo / Postazione</label>
+          <input type="text" id="tavolo" placeholder="Es. 1 o Asporto">
+        </div>
+        <div>
+          <label for="note">Note (opzionale)</label>
+          <input type="text" id="note" placeholder="Es. senza ghiaccio, caldo">
+        </div>
+      </div>
+    </div>
+
+    <div id="menu-container"></div>
+
+    <div class="box">
+      <label>Calcolo rapido ordine e cassa</label>
+      <div class="row-form" style="margin-bottom: 10px;">
+        <div>
+          <label for="sconto-perc">Sconto (%)</label>
+          <input type="number" id="sconto-perc" min="0" max="100" step="1" value="0">
+        </div>
+        <div>
+          <label for="contanti-ricevuti">Contanti ricevuti (€)</label>
+          <input type="number" id="contanti-ricevuti" min="0" step="0.50" placeholder="0.00">
+        </div>
+      </div>
+      <div class="calc-grid">
+        <div class="calc-card">
+          <span>Subtotale</span>
+          <strong id="calc-subtotale">€ 0.00</strong>
+        </div>
+        <div class="calc-card">
+          <span>Totale scontato</span>
+          <strong id="calc-totale">€ 0.00</strong>
+        </div>
+        <div class="calc-card">
+          <span>Resto</span>
+          <strong id="calc-resto">€ 0.00</strong>
+        </div>
+      </div>
+      <div id="stato-invio"></div>
+    </div>
+  </div>
+
+  <div class="footer-bar">
+    <div class="footer-inner">
+      <div>
+        <div style="font-size:0.8rem;color:var(--muted);">Totale ordine</div>
+        <div id="totale-bar" style="font-size:1.2rem;font-weight:700;">€ 0.00</div>
+      </div>
+      <button type="button" id="btn-invia" class="btn-invia" onclick="inviaOrdine()">Invia Ordine</button>
+    </div>
+  </div>
+
+  <script>
+    const SCRIPT_URL = "INSERISCI_QUI_IL_TUO_WEB_APP_URL_EXEC";
+
+    const MENU = [
+      { categoria: "Specialità di Natale", nome: "Spritz", prezzo: 7.00, disponibile: true },
+      { categoria: "Specialità di Natale", nome: "Playa del sol", prezzo: 4.50, disponibile: true },
+      { categoria: "Specialità di Natale", nome: "Mojito analcolico", prezzo: 6.00, disponibile: true },
+    ];
+
+    const carrello = {}; // { [nome]: quantita }
+
+    function isDisponibile(item) {
+      return item.disponibile !== false;
+    }
+
+    function formatEuro(val) {
+      return "€ " + Number(val || 0).toFixed(2);
+    }
+
+    function renderMenu() {
+      const container = document.getElementById("menu-container");
+      container.innerHTML = "";
+
+      const categorie = [...new Set(MENU.map(item => item.categoria))];
+
+      categorie.forEach(cat => {
+        const h2 = document.createElement("h2");
+        h2.className = "categoria-titolo";
+        h2.textContent = cat;
+        container.appendChild(h2);
+
+        MENU.filter(item => item.categoria === cat).forEach(item => {
+          const disp = isDisponibile(item);
+          const qty = disp ? (carrello[item.nome] || 0) : 0;
+
+          const riga = document.createElement("div");
+          riga.className = "prodotto" + (disp ? "" : " non-disponibile");
+
+          const info = document.createElement("div");
+          info.innerHTML = `
+            <div class="prodotto-nome">
+              ${item.nome}
+              ${disp ? "" : '<span class="badge-esaurito">Esaurito</span>'}
+            </div>
+            <div class="prodotto-prezzo">${formatEuro(item.prezzo)}</div>
+          `;
+
+          const controlli = document.createElement("div");
+          controlli.className = "controlli";
+
+          if (disp) {
+            const btnMeno = document.createElement("button");
+            btnMeno.type = "button";
+            btnMeno.textContent = "-";
+            btnMeno.onclick = () => cambiaQuantita(item.nome, -1);
+
+            const spanQty = document.createElement("span");
+            spanQty.className = "qty";
+            spanQty.textContent = String(qty);
+
+            const btnPiu = document.createElement("button");
+            btnPiu.type = "button";
+            btnPiu.textContent = "+";
+            btnPiu.onclick = () => cambiaQuantita(item.nome, 1);
+
+            controlli.append(btnMeno, spanQty, btnPiu);
+          } else {
+            const lbl = document.createElement("span");
+            lbl.style.color = "var(--muted)";
+            lbl.style.fontSize = "0.85rem";
+            lbl.textContent = "Non ordinabile";
+            controlli.appendChild(lbl);
+          }
+
+          riga.append(info, controlli);
+          container.appendChild(riga);
+        });
+      });
+
+      aggiornaCalcoli();
+    }
+
+    function cambiaQuantita(nome, delta) {
+      const item = MENU.find(p => p.nome === nome);
+      if (!item || !isDisponibile(item)) return;
+
+      const attuale = carrello[nome] || 0;
+      const nuova = Math.max(0, attuale + delta);
+
+      if (nuova === 0) {
+        delete carrello[nome];
+      } else {
+        carrello[nome] = nuova;
+      }
+
+      renderMenu();
+    }
+
+    function aggiornaCalcoli() {
+      let subtotale = 0;
+      for (const [nome, qty] of Object.entries(carrello)) {
+        const item = MENU.find(p => p.nome === nome);
+        if (item && isDisponibile(item)) {
+          subtotale += item.prezzo * qty;
+        }
+      }
+
+      const scontoPerc = Math.min(100, Math.max(0, Number(document.getElementById("sconto-perc").value) || 0));
+      const totale = subtotale * (1 - scontoPerc / 100);
+
+      const contantiRaw = document.getElementById("contanti-ricevuti").value;
+      const contanti = Number(contantiRaw);
+      const resto = contantiRaw !== "" && !Number.isNaN(contanti)
+        ? Math.max(0, contanti - totale)
+        : 0;
+
+      document.getElementById("calc-subtotale").textContent = formatEuro(subtotale);
+      document.getElementById("calc-totale").textContent = formatEuro(totale);
+      document.getElementById("calc-resto").textContent = formatEuro(resto);
+      document.getElementById("totale-bar").textContent = formatEuro(totale);
+    }
+
+    function applicaTavoloDaUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const tavoloUrl = params.get("tavolo");
+      if (!tavoloUrl) return;
+
+      const inputTavolo = document.getElementById("tavolo");
+      inputTavolo.value = tavoloUrl;
+      inputTavolo.readOnly = true;
+    }
+
+    async function inviaOrdine() {
+      const stato = document.getElementById("stato-invio");
+      const btn = document.getElementById("btn-invia");
+      const tavolo = document.getElementById("tavolo").value.trim();
+      const note = document.getElementById("note").value.trim();
+
+      const articoli = Object.entries(carrello)
+        .filter(([nome, qty]) => {
+          const item = MENU.find(p => p.nome === nome);
+          return qty > 0 && item && isDisponibile(item);
+        })
+        .map(([nome, qty]) => {
+          const item = MENU.find(p => p.nome === nome);
+          return { nome, quantita: qty, prezzo: item.prezzo };
+        });
+
+      if (!tavolo) {
+        stato.style.color = "#ff8787";
+        stato.textContent = "Inserisci il numero di tavolo o 'Asporto' prima di inviare.";
+        return;
+      }
+
+      if (articoli.length === 0) {
+        stato.style.color = "#ff8787";
+        stato.textContent = "Seleziona almeno un prodotto disponibile.";
+        return;
+      }
+
+      if (!SCRIPT_URL || SCRIPT_URL.includes("INSERISCI_QUI")) {
+        stato.style.color = "#ff8787";
+        stato.textContent = "Manca il link SCRIPT_URL dentro natale.html.";
+        return;
+      }
+
+      const subtotale = articoli.reduce((acc, a) => acc + a.prezzo * a.quantita, 0);
+      const scontoPerc = Math.min(100, Math.max(0, Number(document.getElementById("sconto-perc").value) || 0));
+      const totale = Number((subtotale * (1 - scontoPerc / 100)).toFixed(2));
+
+      btn.disabled = true;
+      stato.style.color = "#ffd43b";
+      stato.textContent = "Invio ordine in corso...";
+
+      const payload = {
+        tavolo,
+        note,
+        scontoPerc,
+        totale,
+        articoli,
+        timestamp: new Date().toISOString()
+      };
+
+      try {
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+
+        for (const key of Object.keys(carrello)) delete carrello[key];
+        document.getElementById("note").value = "";
+        document.getElementById("contanti-ricevuti").value = "";
+        renderMenu();
+
+        stato.style.color = "#69db7c";
+        stato.textContent = "Ordine inviato al bancone!";
+      } catch (err) {
+        stato.style.color = "#ff8787";
+        stato.textContent = "Errore di invio: controlla connessione o SCRIPT_URL.";
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    document.getElementById("sconto-perc").addEventListener("input", aggiornaCalcoli);
+    document.getElementById("contanti-ricevuti").addEventListener("input", aggiornaCalcoli);
+
+    applicaTavoloDaUrl();
+    renderMenu();
+  </script>
 </body>
 </html>
