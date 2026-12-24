@@ -8,7 +8,6 @@
     :root {
       --bg: #121514;
       --card: #1d2320;
-      --accent: #c92a2a;
       --accent-2: #2b8a3e;
       --text: #f8f9fa;
       --muted: #adb5bd;
@@ -23,7 +22,7 @@
       background: var(--bg);
       color: var(--text);
       padding: 16px;
-      padding-bottom: 120px;
+      padding-bottom: 110px;
     }
 
     .container {
@@ -75,8 +74,7 @@
       margin-bottom: 4px;
     }
 
-    input[type="text"],
-    input[type="number"] {
+    input[type="text"] {
       width: 100%;
       padding: 10px 12px;
       border-radius: 8px;
@@ -165,34 +163,11 @@
       font-weight: 700;
     }
 
-    .calc-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-top: 8px;
-    }
-
-    @media (max-width: 600px) {
-      .calc-grid { grid-template-columns: 1fr; }
-    }
-
-    .calc-card {
-      background: #121514;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px;
-    }
-
-    .calc-card span {
-      display: block;
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
-
-    .calc-card strong {
-      font-size: 1.15rem;
-      margin-top: 4px;
-      display: block;
+    #stato-invio {
+      margin-top: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      min-height: 22px;
     }
 
     .footer-bar {
@@ -220,20 +195,13 @@
       padding: 12px 18px;
       font-size: 1rem;
     }
-
-    #stato-invio {
-      margin-top: 10px;
-      font-size: 0.92rem;
-      color: #69db7c;
-      min-height: 20px;
-    }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
       <h1>Bar Ale — Speciale Natale</h1>
-      <p>Via Panizza 2, Torino • Ordina dal tavolo o calcola il conto al volo</p>
+      <p>Via Panizza 2, Torino • Scegli i prodotti e invia l'ordine al bancone</p>
     </header>
 
     <div class="box">
@@ -247,38 +215,10 @@
           <input type="text" id="note" placeholder="Es. senza ghiaccio, caldo">
         </div>
       </div>
+      <div id="stato-invio"></div>
     </div>
 
     <div id="menu-container"></div>
-
-    <div class="box">
-      <label>Calcolo rapido ordine e cassa</label>
-      <div class="row-form" style="margin-bottom: 10px;">
-        <div>
-          <label for="sconto-perc">Sconto (%)</label>
-          <input type="number" id="sconto-perc" min="0" max="100" step="1" value="0">
-        </div>
-        <div>
-          <label for="contanti-ricevuti">Contanti ricevuti (€)</label>
-          <input type="number" id="contanti-ricevuti" min="0" step="0.50" placeholder="0.00">
-        </div>
-      </div>
-      <div class="calc-grid">
-        <div class="calc-card">
-          <span>Subtotale</span>
-          <strong id="calc-subtotale">€ 0.00</strong>
-        </div>
-        <div class="calc-card">
-          <span>Totale scontato</span>
-          <strong id="calc-totale">€ 0.00</strong>
-        </div>
-        <div class="calc-card">
-          <span>Resto</span>
-          <strong id="calc-resto">€ 0.00</strong>
-        </div>
-      </div>
-      <div id="stato-invio"></div>
-    </div>
   </div>
 
   <div class="footer-bar">
@@ -292,15 +232,16 @@
   </div>
 
   <script>
-    const SCRIPT_URL = "(https://script.google.com/macros/s/AKfycbxNcauGj5NHW6K5tP02VlAm0j7Z184akZSZKQ-as9_33KmWOYOR4s4iFoiN5FYJrBnl/exec)";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxNcauGj5NHW6K5tP02VlAm0j7Z184akZSZKQ-as9_33KmWOYOR4s4iFoiN5FYJrBnl/exec";
 
     const MENU = [
       { categoria: "Specialità di Natale", nome: "Spritz", prezzo: 7.00, disponibile: true },
       { categoria: "Specialità di Natale", nome: "Playa del sol", prezzo: 4.50, disponibile: true },
-      { categoria: "Specialità di Natale", nome: "Mojito analcolico", prezzo: 6.00, disponibile: true },
+      { categoria: "Specialità di Natale", nome: "Mojito analcolico", prezzo: 3.50, disponibile: true },
+
     ];
 
-    const carrello = {}; // { [nome]: quantita }
+    const carrello = {};
 
     function isDisponibile(item) {
       return item.disponibile !== false;
@@ -370,7 +311,7 @@
         });
       });
 
-      aggiornaCalcoli();
+      aggiornaTotale();
     }
 
     function cambiaQuantita(nome, delta) {
@@ -389,27 +330,14 @@
       renderMenu();
     }
 
-    function aggiornaCalcoli() {
-      let subtotale = 0;
+    function aggiornaTotale() {
+      let totale = 0;
       for (const [nome, qty] of Object.entries(carrello)) {
         const item = MENU.find(p => p.nome === nome);
         if (item && isDisponibile(item)) {
-          subtotale += item.prezzo * qty;
+          totale += item.prezzo * qty;
         }
       }
-
-      const scontoPerc = Math.min(100, Math.max(0, Number(document.getElementById("sconto-perc").value) || 0));
-      const totale = subtotale * (1 - scontoPerc / 100);
-
-      const contantiRaw = document.getElementById("contanti-ricevuti").value;
-      const contanti = Number(contantiRaw);
-      const resto = contantiRaw !== "" && !Number.isNaN(contanti)
-        ? Math.max(0, contanti - totale)
-        : 0;
-
-      document.getElementById("calc-subtotale").textContent = formatEuro(subtotale);
-      document.getElementById("calc-totale").textContent = formatEuro(totale);
-      document.getElementById("calc-resto").textContent = formatEuro(resto);
       document.getElementById("totale-bar").textContent = formatEuro(totale);
     }
 
@@ -441,7 +369,7 @@
 
       if (!tavolo) {
         stato.style.color = "#ff8787";
-        stato.textContent = "Inserisci il numero di tavolo o 'Asporto' prima di inviare.";
+        stato.textContent = "Inserisci il numero di tavolo o 'Asporto'.";
         return;
       }
 
@@ -457,9 +385,13 @@
         return;
       }
 
-      const subtotale = articoli.reduce((acc, a) => acc + a.prezzo * a.quantita, 0);
-      const scontoPerc = Math.min(100, Math.max(0, Number(document.getElementById("sconto-perc").value) || 0));
-      const totale = Number((subtotale * (1 - scontoPerc / 100)).toFixed(2));
+      const totale = Number(
+        articoli.reduce((acc, a) => acc + a.prezzo * a.quantita, 0).toFixed(2)
+      );
+
+      const testoOrdine = articoli
+        .map(a => `${a.quantita}x ${a.nome}`)
+        .join(", ");
 
       btn.disabled = true;
       stato.style.color = "#ffd43b";
@@ -467,11 +399,11 @@
 
       const payload = {
         tavolo,
+        ordine: testoOrdine,
+        prodotti: testoOrdine,
         note,
-        scontoPerc,
         totale,
-        articoli,
-        timestamp: new Date().toISOString()
+        articoli
       };
 
       try {
@@ -484,7 +416,6 @@
 
         for (const key of Object.keys(carrello)) delete carrello[key];
         document.getElementById("note").value = "";
-        document.getElementById("contanti-ricevuti").value = "";
         renderMenu();
 
         stato.style.color = "#69db7c";
@@ -496,9 +427,6 @@
         btn.disabled = false;
       }
     }
-
-    document.getElementById("sconto-perc").addEventListener("input", aggiornaCalcoli);
-    document.getElementById("contanti-ricevuti").addEventListener("input", aggiornaCalcoli);
 
     applicaTavoloDaUrl();
     renderMenu();
