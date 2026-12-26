@@ -1,37 +1,289 @@
-<script>
-  const SCRIPT_URL = "IL_TUO_LINK_EXEC"; // <-- questa ce l'hai già!
-
-  // --- PIANO 1: le funzioni (incolla subito sotto SCRIPT_URL) ---
-  let timerPing = null;
-
-  async function inviaStatoBancone(azione) {
-    try {
-      await fetch(SCRIPT_URL, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ azione })
-      });
-    } catch (e) {}
-  }
-
-  function avviaTurnoBancone() {
-    inviaStatoBancone("apri_turno");
-    clearInterval(timerPing);
-    timerPing = setInterval(() => inviaStatoBancone("ping_turno"), 30000);
-  }
-
-  // --- PIANO 2: aggiungi UNA SOLA RIGA dentro il tuo pulsante verde ---
-  function attivaServizio() { // (o il nome che usi tu per il pulsante verde)
-    // ... qui resta tutto quello che hai già (audio, ecc.) ...
-    avviaTurnoBancone(); // <-- AGGIUNGI SOLO QUESTA RIGA
-  }
-
-  // --- PIANO 3: la chiusura automatica (incolla subito prima di </script>) ---
-  window.addEventListener("beforeunload", () => {
-    const payload = JSON.stringify({ azione: "chiudi_turno" });
-    if (navigator.sendBeacon) {
-      navigator.sendBeacon(SCRIPT_URL, new Blob([payload], { type: "text/plain;charset=utf-8" }));
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bancone Comande - Bar Ale</title>
+  <style>
+    :root {
+      --bg: #121514;
+      --card: #1d2320;
+      --green: #2b8a3e;
+      --red: #c92a2a;
+      --yellow: #ffd43b;
+      --text: #f8f9fa;
+      --muted: #adb5bd;
+      --border: #343a40;
     }
-  });
-</script>
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.4rem;
+    }
+
+    .stato-badge {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      background: rgba(201, 42, 42, 0.2);
+      color: #ff8787;
+      border: 1px solid rgba(255, 135, 135, 0.4);
+    }
+
+    .stato-badge.aperto {
+      background: rgba(43, 138, 62, 0.22);
+      color: #8ce99a;
+      border-color: rgba(140, 233, 154, 0.45);
+    }
+
+    .bottoni {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 12px 18px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-apri { background: var(--green); }
+    .btn-chiudi { background: var(--red); }
+
+    .lista-ordini {
+      display: grid;
+      gap: 12px;
+    }
+
+    .vuoto {
+      background: var(--card);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 28px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .ordine-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--yellow);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .ordine-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .tavolo {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--yellow);
+    }
+
+    .totale {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #8ce99a;
+    }
+
+    .dettagli {
+      font-size: 1rem;
+      line-height: 1.45;
+      margin-bottom: 6px;
+    }
+
+    .note {
+      font-size: 0.9rem;
+      color: #ffc9c9;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Bancone Comande — Bar Ale</h1>
+        <div id="stato-badge" class="stato-badge">BANCONE CHIUSO</div>
+      </div>
+      <div class="bottoni">
+        <button id="btn-apri" class="btn-apri" onclick="attivaServizio()">Attiva Servizio</button>
+        <button id="btn-chiudi" class="btn-chiudi" onclick="chiudiTurnoBancone()" disabled>Chiudi Turno</button>
+      </div>
+    </header>
+
+    <div id="lista-ordini" class="lista-ordini">
+      <div class="vuoto">Premi il pulsante verde <strong>Attiva Servizio</strong> per aprire il bancone e abilitare l'audio.</div>
+    </div>
+  </div>
+
+  <script>
+    const SCRIPT_URL = "INSERISCI_QUI_IL_TUO_WEB_APP_URL_EXEC";
+
+    let timerPing = null;
+    let timerOrdini = null;
+    let ultimoConteggio = -1;
+    let audioCtx = null;
+
+    function suonaNotifica() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.25);
+      } catch (e) {}
+    }
+
+    async function inviaStatoBancone(azione) {
+      try {
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ azione })
+        });
+      } catch (e) {}
+    }
+
+    function aggiornaUI(aperto) {
+      const badge = document.getElementById("stato-badge");
+      const btnApri = document.getElementById("btn-apri");
+      const btnChiudi = document.getElementById("btn-chiudi");
+
+      if (aperto) {
+        badge.textContent = "BANCONE APERTO";
+        badge.classList.add("aperto");
+        btnApri.disabled = true;
+        btnChiudi.disabled = false;
+      } else {
+        badge.textContent = "BANCONE CHIUSO";
+        badge.classList.remove("aperto");
+        btnApri.disabled = false;
+        btnChiudi.disabled = true;
+      }
+    }
+
+    function attivaServizio() {
+      suonaNotifica(); // Sblocca l'audio del browser con il clic utente
+      inviaStatoBancone("apri_turno");
+      aggiornaUI(true);
+
+      clearInterval(timerPing);
+      timerPing = setInterval(() => inviaStatoBancone("ping_turno"), 30000);
+
+      caricaOrdini();
+      clearInterval(timerOrdini);
+      timerOrdini = setInterval(caricaOrdini, 5000);
+    }
+
+    function chiudiTurnoBancone() {
+      clearInterval(timerPing);
+      clearInterval(timerOrdini);
+      timerPing = null;
+      timerOrdini = null;
+      inviaStatoBancone("chiudi_turno");
+      aggiornaUI(false);
+    }
+
+    async function caricaOrdini() {
+      if (!SCRIPT_URL || SCRIPT_URL.includes("INSERISCI_QUI")) return;
+
+      try {
+        const res = await fetch(`${SCRIPT_URL}?azione=ordini`, { cache: "no-store" });
+        const dati = await res.json();
+        const ordini = Array.isArray(dati) ? dati : (dati.ordini || []);
+
+        const container = document.getElementById("lista-ordini");
+        if (ordini.length === 0) {
+          container.innerHTML = '<div class="vuoto">Nessun ordine in attesa.</div>';
+          ultimoConteggio = 0;
+          return;
+        }
+
+        if (ultimoConteggio !== -1 && ordini.length > ultimoConteggio) {
+          suonaNotifica();
+        }
+        ultimoConteggio = ordini.length;
+
+        container.innerHTML = ordini
+          .slice()
+          .reverse()
+          .map(o => `
+            <div class="ordine-card">
+              <div class="ordine-top">
+                <span class="tavolo">Tavolo ${o.tavolo || "-"}</span>
+                <span class="totale">${o.totale != null ? "€ " + Number(o.totale).toFixed(2) : ""}</span>
+              </div>
+              <div class="dettagli">${o.ordine || o.prodotti || ""}</div>
+              ${o.note ? `<div class="note">Note: ${o.note}</div>` : ""}
+            </div>
+          `)
+          .join("");
+      } catch (e) {}
+    }
+
+    window.addEventListener("beforeunload", () => {
+      if (typeof SCRIPT_URL === "string" && SCRIPT_URL.startsWith("http")) {
+        const payload = JSON.stringify({ azione: "chiudi_turno" });
+        if (navigator.sendBeacon) {
+          navigator.sendBeacon(SCRIPT_URL, new Blob([payload], { type: "text/plain;charset=utf-8" }));
+        }
+      }
+    });
+  </script>
+</body>
+</html>
