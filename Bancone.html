@@ -91,6 +91,12 @@
     .btn-apri { background: var(--green); }
     .btn-chiudi { background: var(--red); }
 
+    .btn-completa {
+      background: var(--green);
+      padding: 8px 14px;
+      font-size: 0.9rem;
+    }
+
     .lista-ordini {
       display: grid;
       gap: 12px;
@@ -143,6 +149,12 @@
       font-size: 0.9rem;
       color: #ffc9c9;
       font-style: italic;
+    }
+
+    .ordine-footer {
+      margin-top: 10px;
+      display: flex;
+      justify-content: flex-end;
     }
   </style>
 </head>
@@ -246,6 +258,24 @@
       aggiornaUI(false);
     }
 
+    async function completaOrdine(riga, btn) {
+      if (!SCRIPT_URL || SCRIPT_URL.includes("INSERISCI_QUI") || !riga) return;
+      if (btn) btn.disabled = true;
+
+      try {
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ azione: "completa_ordine", riga })
+        });
+        setTimeout(caricaOrdini, 600);
+      } catch (e) {
+        console.warn("Errore completamento ordine:", e);
+        if (btn) btn.disabled = false;
+      }
+    }
+
     async function caricaOrdini() {
       if (!SCRIPT_URL || SCRIPT_URL.includes("INSERISCI_QUI")) return;
 
@@ -283,6 +313,9 @@
               </div>
               <div class="dettagli">${o.ordine || o.prodotti || ""}</div>
               ${o.note ? `<div class="note">Note: ${o.note}</div>` : ""}
+              <div class="ordine-footer">
+                <button type="button" class="btn-completa" onclick="completaOrdine(${o.riga}, this)">Completato</button>
+              </div>
             </div>
           `)
           .join("");
