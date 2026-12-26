@@ -9,6 +9,7 @@
       --bg: #121514;
       --card: #1d2320;
       --accent-2: #2b8a3e;
+      --danger: #c92a2a;
       --text: #f8f9fa;
       --muted: #adb5bd;
       --border: #343a40;
@@ -47,6 +48,21 @@
       margin: 0;
       color: #e9ecef;
       font-size: 0.95rem;
+    }
+
+    .banner-chiuso {
+      display: none;
+      background: rgba(201, 42, 42, 0.18);
+      border: 1px solid rgba(255, 135, 135, 0.55);
+      color: #ffc9c9;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      font-weight: 600;
+    }
+
+    .banner-chiuso.visibile {
+      display: block;
     }
 
     .box {
@@ -195,6 +211,10 @@
       padding: 12px 18px;
       font-size: 1rem;
     }
+
+    .btn-invia.chiuso {
+      background: var(--danger);
+    }
   </style>
 </head>
 <body>
@@ -203,6 +223,10 @@
       <h1>Bar Ale — Menu Digitale</h1>
       <p>Via Panizza 2, Torino • Ordina dal tavolo o scegli l'asporto</p>
     </header>
+
+    <div id="banner-chiuso" class="banner-chiuso">
+      Servizio al bancone attualmente chiuso: puoi consultare il menu, ma l'invio degli ordini è sospeso.
+    </div>
 
     <div class="box">
       <div class="row-form">
@@ -227,7 +251,7 @@
         <div style="font-size:0.8rem;color:var(--muted);">Totale ordine</div>
         <div id="totale-bar" style="font-size:1.2rem;font-weight:700;">€ 0.00</div>
       </div>
-      <button type="button" id="btn-invia" class="btn-invia" onclick="inviaOrdine()">Invia Ordine</button>
+      <button type="button" id="btn-invia" class="btn-invia" onclick="inviaOrdine()">Verifica stato...</button>
     </div>
   </div>
 
@@ -236,15 +260,37 @@
 
     const MENU = [
       // CAFFETTERIA
-      { categoria: "Caffetteria", nome: "Caffè Espresso", prezzo: 1.00, disponibile: true },
-      { categoria: "Caffetteria", nome: "Caffè Decaffeinato", prezzo: 1.00, disponibile: true },
+      { categoria: "Caffetteria", nome: "Caffè Espresso", prezzo: 1.20, disponibile: true },
+      { categoria: "Caffetteria", nome: "Caffè Decaffeinato", prezzo: 1.30, disponibile: true },
       { categoria: "Caffetteria", nome: "Caffè Macchiato", prezzo: 1.20, disponibile: true },
       { categoria: "Caffetteria", nome: "Cappuccino", prezzo: 1.50, disponibile: true },
       { categoria: "Caffetteria", nome: "Latte Macchiato", prezzo: 1.80, disponibile: true },
       { categoria: "Caffetteria", nome: "Marocchino", prezzo: 1.50, disponibile: true },
+
+      // COLAZIONE E DOLCI
+      { categoria: "Colazione e Dolci", nome: "Brioche Vuota", prezzo: 1.30, disponibile: true },
+      { categoria: "Colazione e Dolci", nome: "Brioche Farcita", prezzo: 1.50, disponibile: true },
+      { categoria: "Colazione e Dolci", nome: "Fetta di Torta", prezzo: 3.00, disponibile: false },
+
+      // BIBITE E SUCCHI
+      { categoria: "Bibite e Succhi", nome: "Acqua Naturale 0.5L", prezzo: 1.00, disponibile: true },
+      { categoria: "Bibite e Succhi", nome: "Acqua Frizzante 0.5L", prezzo: 1.00, disponibile: true },
+      { categoria: "Bibite e Succhi", nome: "Bibita in Lattina", prezzo: 2.50, disponibile: true },
+      { categoria: "Bibite e Succhi", nome: "Succo di Frutta", prezzo: 2.50, disponibile: true },
+
+      // PANINI E TOAST
+      { categoria: "Panini e Toast", nome: "Toast Prosciutto e Formaggio", prezzo: 3.50, disponibile: true },
+      { categoria: "Panini e Toast", nome: "Panino Farcito", prezzo: 4.50, disponibile: true },
+
+      // APERITIVI E BIRRE
+      { categoria: "Aperitivi e Birre", nome: "Spritz", prezzo: 5.00, disponibile: true },
+      { categoria: "Aperitivi e Birre", nome: "Birra alla Spina", prezzo: 4.50, disponibile: true },
+      { categoria: "Aperitivi e Birre", nome: "Calice di Vino", prezzo: 4.00, disponibile: true }
     ];
 
     const carrello = {};
+    let banconeAperto = false;
+    let invioInCorso = false;
 
     function isDisponibile(item) {
       return item.disponibile !== false;
@@ -252,6 +298,52 @@
 
     function formatEuro(val) {
       return "€ " + Number(val || 0).toFixed(2);
+    }
+
+    function applicaStatoServizio() {
+      const banner = document.getElementById("banner-chiuso");
+      const btn = document.getElementById("btn-invia");
+      const stato = document.getElementById("stato-invio");
+
+      document.querySelectorAll(".btn-qty").forEach(b => {
+        b.disabled = !banconeAperto || invioInCorso;
+      });
+
+      if (!banconeAperto) {
+        banner.classList.add("visibile");
+        btn.disabled = true;
+        btn.classList.add("chiuso");
+        btn.textContent = "Servizio chiuso";
+        stato.style.color = "#ff8787";
+        stato.textContent = "Il bancone è chiuso: l'invio degli ordini è bloccato.";
+      } else {
+        banner.classList.remove("visibile");
+        btn.disabled = invioInCorso;
+        btn.classList.remove("chiuso");
+        btn.textContent = invioInCorso ? "Invio in corso..." : "Invia Ordine";
+        if (stato.textContent.includes("bancone è chiuso")) {
+          stato.textContent = "";
+        }
+      }
+    }
+
+    async function verificaBanconeAperto() {
+      if (!SCRIPT_URL || SCRIPT_URL.includes("INSERISCI_QUI")) {
+        banconeAperto = false;
+        applicaStatoServizio();
+        return false;
+      }
+
+      try {
+        const res = await fetch(`${SCRIPT_URL}?azione=stato`, { cache: "no-store" });
+        const data = await res.json();
+        banconeAperto = Boolean(data && data.aperto);
+      } catch (e) {
+        banconeAperto = false;
+      }
+
+      applicaStatoServizio();
+      return banconeAperto;
     }
 
     function renderMenu() {
@@ -288,6 +380,7 @@
           if (disp) {
             const btnMeno = document.createElement("button");
             btnMeno.type = "button";
+            btnMeno.className = "btn-qty";
             btnMeno.textContent = "-";
             btnMeno.onclick = () => cambiaQuantita(item.nome, -1);
 
@@ -297,6 +390,7 @@
 
             const btnPiu = document.createElement("button");
             btnPiu.type = "button";
+            btnPiu.className = "btn-qty";
             btnPiu.textContent = "+";
             btnPiu.onclick = () => cambiaQuantita(item.nome, 1);
 
@@ -315,9 +409,11 @@
       });
 
       aggiornaTotale();
+      applicaStatoServizio();
     }
 
     function cambiaQuantita(nome, delta) {
+      if (!banconeAperto || invioInCorso) return;
       const item = MENU.find(p => p.nome === nome);
       if (!item || !isDisponibile(item)) return;
 
@@ -356,7 +452,21 @@
 
     async function inviaOrdine() {
       const stato = document.getElementById("stato-invio");
-      const btn = document.getElementById("btn-invia");
+
+      invioInCorso = true;
+      applicaStatoServizio();
+      stato.style.color = "#ffd43b";
+      stato.textContent = "Verifica stato del bancone...";
+
+      const apertoOra = await verificaBanconeAperto();
+      if (!apertoOra) {
+        invioInCorso = false;
+        applicaStatoServizio();
+        stato.style.color = "#ff8787";
+        stato.textContent = "Il bancone è chiuso: l'ordine non è stato inviato.";
+        return;
+      }
+
       const tavolo = document.getElementById("tavolo").value.trim();
       const note = document.getElementById("note").value.trim();
 
@@ -371,20 +481,18 @@
         });
 
       if (!tavolo) {
+        invioInCorso = false;
+        applicaStatoServizio();
         stato.style.color = "#ff8787";
         stato.textContent = "Inserisci il numero di tavolo o 'Asporto'.";
         return;
       }
 
       if (articoli.length === 0) {
+        invioInCorso = false;
+        applicaStatoServizio();
         stato.style.color = "#ff8787";
         stato.textContent = "Seleziona almeno un prodotto disponibile.";
-        return;
-      }
-
-      if (!SCRIPT_URL || SCRIPT_URL.includes("INSERISCI_QUI")) {
-        stato.style.color = "#ff8787";
-        stato.textContent = "Manca il link SCRIPT_URL dentro index.html.";
         return;
       }
 
@@ -396,8 +504,6 @@
         .map(a => `${a.quantita}x ${a.nome}`)
         .join(", ");
 
-      btn.disabled = true;
-      stato.style.color = "#ffd43b";
       stato.textContent = "Invio ordine in corso...";
 
       const payload = {
@@ -410,12 +516,19 @@
       };
 
       try {
-        await fetch(SCRIPT_URL, {
+        const res = await fetch(SCRIPT_URL, {
           method: "POST",
-          mode: "no-cors",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify(payload)
         });
+        const esito = await res.json();
+
+        if (!esito || !esito.ok) {
+          banconeAperto = false;
+          stato.style.color = "#ff8787";
+          stato.textContent = "Il bancone è chiuso: l'ordine è stato bloccato dal server.";
+          return;
+        }
 
         for (const key of Object.keys(carrello)) delete carrello[key];
         document.getElementById("note").value = "";
@@ -425,14 +538,17 @@
         stato.textContent = "Ordine inviato al bancone!";
       } catch (err) {
         stato.style.color = "#ff8787";
-        stato.textContent = "Errore di invio: controlla connessione o SCRIPT_URL.";
+        stato.textContent = "Errore di invio o bancone non raggiungibile.";
       } finally {
-        btn.disabled = false;
+        invioInCorso = false;
+        applicaStatoServizio();
       }
     }
 
     applicaTavoloDaUrl();
     renderMenu();
+    verificaBanconeAperto();
+    setInterval(verificaBanconeAperto, 30000);
   </script>
 </body>
 </html>
