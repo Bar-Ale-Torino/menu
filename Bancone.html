@@ -246,43 +246,39 @@
         const res = await fetch(`${SCRIPT_URL}?azione=ordini`, { cache: "no-store" });
         const dati = await res.json();
         const ordini = Array.isArray(dati) ? dati : (dati.ordini || []);
+const ordiniValidi = ordini.filter(o => {
+  const testo = String(o.ordine || o.prodotti || "").trim();
+  const tav = String(o.tavolo || "").trim();
+  return tav !== "" && testo !== "" && testo !== "0" && testo !== "00";
+});
 
-        const container = document.getElementById("lista-ordini");
-        if (ordini.length === 0) {
-          container.innerHTML = '<div class="vuoto">Nessun ordine in attesa.</div>';
-          ultimoConteggio = 0;
-          return;
-        }
+const container = document.getElementById("lista-ordini");
+if (ordiniValidi.length === 0) {
+  container.innerHTML = '<div class="vuoto">Nessun ordine in attesa.</div>';
+  ultimoConteggio = 0;
+  return;
+}
 
-        if (ultimoConteggio !== -1 && ordini.length > ultimoConteggio) {
-          suonaNotifica();
-        }
-        ultimoConteggio = ordini.length;
+if (ultimoConteggio !== -1 && ordiniValidi.length > ultimoConteggio) {
+  suonaNotifica();
+}
+ultimoConteggio = ordiniValidi.length;
 
-        container.innerHTML = ordini
-          .slice()
-          .reverse()
-          .map(o => `
-            <div class="ordine-card">
-              <div class="ordine-top">
-                <span class="tavolo">Tavolo ${o.tavolo || "-"}</span>
-                <span class="totale">${o.totale != null ? "€ " + Number(o.totale).toFixed(2) : ""}</span>
-              </div>
-              <div class="dettagli">${o.ordine || o.prodotti || ""}</div>
-              ${o.note ? `<div class="note">Note: ${o.note}</div>` : ""}
-            </div>
-          `)
-          .join("");
-      } catch (e) {}
-    }
-
-    window.addEventListener("beforeunload", () => {
-      if (typeof SCRIPT_URL === "string" && SCRIPT_URL.startsWith("http")) {
-        const payload = JSON.stringify({ azione: "chiudi_turno" });
-        if (navigator.sendBeacon) {
-          navigator.sendBeacon(SCRIPT_URL, new Blob([payload], { type: "text/plain;charset=utf-8" }));
-        }
-      }
+container.innerHTML = ordiniValidi
+  .slice()
+  .reverse()
+  .map(o => `
+    <div class="ordine-card">
+      <div class="ordine-top">
+        <span class="tavolo">Tavolo ${o.tavolo || "-"}</span>
+        <span class="totale">${o.totale != null ? "€ " + Number(o.totale).toFixed(2) : ""}</span>
+      </div>
+      <div class="dettagli">${o.ordine || o.prodotti || ""}</div>
+      ${o.note ? `<div class="note">Note: ${o.note}</div>` : ""}
+    </div>
+  `)
+  .join("");
+      
     });
   </script>
 </body>
