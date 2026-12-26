@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Menu Natale - Bar Ale</title>
+  <title>Menu - Bar Ale</title>
   <style>
     :root {
       --bg: #121514;
@@ -31,7 +31,7 @@
     }
 
     header {
-      background: linear-gradient(135deg, #7f1d1d, #1f3a2c);
+      background: linear-gradient(135deg, #1f3a2c, #2b2623);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 18px;
@@ -200,8 +200,8 @@
 <body>
   <div class="container">
     <header>
-      <h1>Bar Ale — Speciale Natale</h1>
-      <p>Via Panizza 2, Torino • Scegli i prodotti e invia l'ordine al bancone</p>
+      <h1>Bar Ale — Menu Digitale</h1>
+      <p>Via Panizza 2, Torino • Ordina dal tavolo o scegli l'asporto</p>
     </header>
 
     <div class="box">
@@ -235,13 +235,33 @@
     const SCRIPT_URL = "INSERISCI_QUI_IL_TUO_WEB_APP_URL_EXEC";
 
     const MENU = [
-      { categoria: "Specialità di Natale", nome: "Vin Brulé Speziato", prezzo: 4.00, disponibile: true },
-      { categoria: "Specialità di Natale", nome: "Cioccolata Calda con Panna", prezzo: 4.50, disponibile: true },
-      { categoria: "Specialità di Natale", nome: "Fetta di Panettone Artigianale", prezzo: 3.50, disponibile: true },
-      { categoria: "Specialità di Natale", nome: "Fetta di Pandoro", prezzo: 3.50, disponibile: false },
+      // CAFFETTERIA
       { categoria: "Caffetteria", nome: "Caffè Espresso", prezzo: 1.20, disponibile: true },
+      { categoria: "Caffetteria", nome: "Caffè Decaffeinato", prezzo: 1.30, disponibile: true },
+      { categoria: "Caffetteria", nome: "Caffè Macchiato", prezzo: 1.20, disponibile: true },
       { categoria: "Caffetteria", nome: "Cappuccino", prezzo: 1.50, disponibile: true },
-      { categoria: "Bevande", nome: "Acqua Naturale / Frizzante", prezzo: 1.00, disponibile: true }
+      { categoria: "Caffetteria", nome: "Latte Macchiato", prezzo: 1.80, disponibile: true },
+      { categoria: "Caffetteria", nome: "Marocchino", prezzo: 1.50, disponibile: true },
+
+      // COLAZIONE E DOLCI
+      { categoria: "Colazione e Dolci", nome: "Brioche Vuota", prezzo: 1.30, disponibile: true },
+      { categoria: "Colazione e Dolci", nome: "Brioche Farcita", prezzo: 1.50, disponibile: true },
+      { categoria: "Colazione e Dolci", nome: "Fetta di Torta", prezzo: 3.00, disponibile: false },
+
+      // BIBITE E SUCCHI
+      { categoria: "Bibite e Succhi", nome: "Acqua Naturale 0.5L", prezzo: 1.00, disponibile: true },
+      { categoria: "Bibite e Succhi", nome: "Acqua Frizzante 0.5L", prezzo: 1.00, disponibile: true },
+      { categoria: "Bibite e Succhi", nome: "Bibita in Lattina", prezzo: 2.50, disponibile: true },
+      { categoria: "Bibite e Succhi", nome: "Succo di Frutta", prezzo: 2.50, disponibile: true },
+
+      // PANINI E TOAST
+      { categoria: "Panini e Toast", nome: "Toast Prosciutto e Formaggio", prezzo: 3.50, disponibile: true },
+      { categoria: "Panini e Toast", nome: "Panino Farcito", prezzo: 4.50, disponibile: true },
+
+      // APERITIVI E BIRRE
+      { categoria: "Aperitivi e Birre", nome: "Spritz", prezzo: 5.00, disponibile: true },
+      { categoria: "Aperitivi e Birre", nome: "Birra alla Spina", prezzo: 4.50, disponibile: true },
+      { categoria: "Aperitivi e Birre", nome: "Calice di Vino", prezzo: 4.00, disponibile: true }
     ];
 
     const carrello = {};
@@ -384,7 +404,7 @@
 
       if (!SCRIPT_URL || SCRIPT_URL.includes("INSERISCI_QUI")) {
         stato.style.color = "#ff8787";
-        stato.textContent = "Manca il link SCRIPT_URL dentro natale.html.";
+        stato.textContent = "Manca il link SCRIPT_URL dentro index.html.";
         return;
       }
 
